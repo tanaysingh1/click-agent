@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e4d8; font-family: Helvetica, Arial, sans-serif; }
+  .t { position: absolute; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+</style></head><body>
+<script>
+// A board of moving ring targets: one GREEN, the rest RED. Motion is advanced one step per call to
+// window.__step() (the agent calls it once per control frame, so speeds are in px per 15 Hz step).
+// window.__clicked = "green" | "red" | null.
+const P = new URLSearchParams(location.search);
+let s = Math.imul((parseInt(P.get("seed") || "1") >>> 0) ^ 0x9e3779b9, 2654435761) >>> 0 || 1;
+for (let i = 0; i < 8; i++) s = (s * 1664525 + 1013904223) >>> 0;
+const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const nRed = +(P.get("red") || 7), speed = +(P.get("speed") || 7), D = +(P.get("size") || 70);
+const W = innerWidth, H = innerHeight;
+function ring(color) {
+  const el = document.createElement("div"); el.className = "t";
+  el.style.width = el.style.height = D + "px";
+  el.style.background = `radial-gradient(circle, ${color} 0 16%, #fff 16% 34%, ${color} 34% 52%, #fff 52% 70%, ${color} 70% 100%)`;
+  document.body.appendChild(el); return el;
+}
+const objs = [];
+function place(el, name) {
+  for (let k = 0; k < 200; k++) {
+    const x = 20 + rnd() * (W - D - 40), y = 20 + rnd() * (H - D - 40);
+    if (objs.every(o => Math.hypot(o.x - x, o.y - y) > D * 1.6)) {
+      const a = rnd() * 2 * Math.PI, v = speed * (0.7 + 0.6 * rnd());
+      const o = { el, name, x, y, vx: v * Math.cos(a), vy: v * Math.sin(a) }; objs.push(o); return o;
+    }
+  }
+}
+place(ring("#1f9d3a"), "green");
+for (let i = 0; i < nRed; i++) place(ring("#d61f26"), "red");
+function draw() { for (const o of objs) { o.el.style.left = o.x + "px"; o.el.style.top = o.y + "px"; } }
+draw();
+window.__step = () => {
+  for (const o of objs) {
+    o.x += o.vx; o.y += o.vy;
+    if (o.x < 4 || o.x + D > W - 4) { o.vx = -o.vx; o.x = Math.max(4, Math.min(o.x, W - 4 - D)); }
+    if (o.y < 4 || o.y + D > H - 4) { o.vy = -o.vy; o.y = Math.max(4, Math.min(o.y, H - 4 - D)); }
+  }
+  draw();
+};
+window.__clicked = null;
+for (const o of objs) o.el.addEventListener("click", () => { if (!window.__clicked) window.__clicked = o.name; });
+window.__green = () => { const o = objs[0]; return [o.x, o.y, D, D]; };
+</script></body></html>

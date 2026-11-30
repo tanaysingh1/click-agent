@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+/*.mp4
+/*.gif
+/dry_*.jpg
+.DS_Store
